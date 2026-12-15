@@ -51,12 +51,14 @@ install -Dm644 src-tauri/icons/512x512.png "$STAGE/usr/share/icons/hicolor/512x5
 install -Dm644 LICENSE "$STAGE/usr/share/licenses/$PACKAGE/LICENSE"
 install -Dm644 THIRD_PARTY_NOTICES.md "$STAGE/usr/share/doc/$PACKAGE/THIRD_PARTY_NOTICES.md"
 install -Dm644 README.md "$STAGE/usr/share/doc/$PACKAGE/README.md"
+install -Dm644 README.zh-TW.md "$STAGE/usr/share/doc/$PACKAGE/README.zh-TW.md"
+install -Dm644 README.ja.md "$STAGE/usr/share/doc/$PACKAGE/README.ja.md"
 
 # ── Arch Linux / generic tarball ─────────────────────────────────────────
 TARBALL_ROOT="$WORK/${PACKAGE}-${VERSION}-linux-${ARCH}"
 mkdir -p "$TARBALL_ROOT"
 cp -a "$STAGE/." "$TARBALL_ROOT/"
-cp README.md LICENSE THIRD_PARTY_NOTICES.md "$TARBALL_ROOT/"
+cp README.md README.zh-TW.md README.ja.md LICENSE THIRD_PARTY_NOTICES.md "$TARBALL_ROOT/"
 TARBALL="$DIST/${PACKAGE}-${VERSION}-linux-${ARCH}.tar.gz"
 tar -C "$WORK" -czf "$TARBALL" "${PACKAGE}-${VERSION}-linux-${ARCH}"
 echo "==> built $TARBALL"
@@ -122,6 +124,8 @@ cp -a $STAGE/. %{buildroot}/
 /usr/share/icons/hicolor/512x512/apps/sakanacode.png
 /usr/share/licenses/$PACKAGE/LICENSE
 /usr/share/doc/$PACKAGE/README.md
+/usr/share/doc/$PACKAGE/README.zh-TW.md
+/usr/share/doc/$PACKAGE/README.ja.md
 /usr/share/doc/$PACKAGE/THIRD_PARTY_NOTICES.md
 EOF
   rpmbuild --define "_topdir $RPM_TOP" -bb "$RPM_TOP/SPECS/$PACKAGE.spec" >/dev/null
