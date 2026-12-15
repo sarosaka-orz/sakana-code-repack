@@ -10,6 +10,8 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-3fb950?style=flat-square)](LICENSE)
 [![Build](https://img.shields.io/badge/packages-deb%20%C2%B7%20rpm%20%C2%B7%20tar.gz-8957e5?style=flat-square)](#packages)
 
+**Languages:** **English** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+
 </div>
 
 > [!NOTE]
@@ -426,7 +428,9 @@ builds all three artifacts on `ubuntu-22.04`:
 │   └── tauri.conf.json
 ├── LICENSE
 ├── THIRD_PARTY_NOTICES.md
-└── README.md
+├── README.md
+├── README.zh-TW.md
+└── README.ja.md
 ```
 
 ## License
