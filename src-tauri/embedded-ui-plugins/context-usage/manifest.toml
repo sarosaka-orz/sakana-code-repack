@@ -1,0 +1,17 @@
+name = "@std/context-usage"
+version = "0.1.0"
+description = "Show the current session's context usage in the composer toolbar"
+kind = "ui.plugin"
+api_version = "1.0.0"
+
+[[contributes.surfaces]]
+slot = "chat.composer.toolbar"
+entry = "ui/usage.html"
+title = "Context usage"
+popover = true
+
+[permissions]
+host_api = ["events.subscribe:token_usage"]
+
+[limits]
+boot_timeout_ms = 2000

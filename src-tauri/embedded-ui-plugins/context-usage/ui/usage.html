@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      /* This chat's context, as a ring in the composer toolbar. A plugin cannot
+         use Coral's components or tokens: the values below are
+         Coral's, as the app computes them (IconButton ghost · sm, Tooltip,
+         Progress, and the menus' surface for the popover). */
+      :root {
+        color-scheme: dark;
+        --foreground: #f9fafb; --muted-foreground: #9ca3af;
+        --surface: #111827; --surface-foreground: #f9fafb; --border: #1f2937;
+        --hover: #1f2937; --focus-ring: #374151;
+        --progress-track: #1f2937; --progress-fill: #f9fafb;
+        --tooltip-bg: #f9fafb; --tooltip-fg: #111827;
+        --shadow-md: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a;
+        --font-sans: "Noto Sans JP", system-ui, sans-serif;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --foreground: #030712; --muted-foreground: #6b7280;
+        --surface: #ffffff; --surface-foreground: #030712; --border: #e5e7eb;
+        --hover: #e5e7eb; --focus-ring: #d1d5db;
+        --progress-track: #f3f4f6; --progress-fill: #030712;
+        --tooltip-bg: #030712; --tooltip-fg: #ffffff;
+      }
+      html, body { height: 100%; }
+      body { margin: 0; background: transparent; overflow: hidden; font-family: var(--font-sans); }
+      [hidden] { display: none !important; }
+      /* Keep the toolbar content in its original slot inside the larger canvas.
+         The SDK supplies geometry only; the bubbles below own their design. */
+      .row {
+        position: absolute;
+        top: var(--sakanacode-surface-top, 0px); left: var(--sakanacode-surface-left, 0px);
+        width: var(--sakanacode-surface-width, 100%); height: var(--sakanacode-surface-height, 100%);
+        display: flex; align-items: flex-end; justify-content: flex-end;
+      }
+      .anchor { position: relative; width: 32px; height: 32px; }
+      /* Coral IconButton ghost · sm: 32 square, 8 radius, the accent on hover. */
+      .trigger {
+        display: grid; place-items: center; box-sizing: border-box;
+        width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+        background: transparent; color: var(--foreground); cursor: pointer;
+        outline: none; transition: background-color 120ms ease;
+      }
+      .trigger:hover, .trigger[aria-expanded="true"] { background: var(--hover); }
+      .trigger:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring); }
+      /* The ring: 18px, no number inside. The progress is the foreground, twice
+         the track's width, so it does not rely on colour alone. */
+      .ring { display: block; width: 18px; height: 18px; }
+      .ring circle { fill: none; transform: rotate(-90deg); transform-origin: center; }
+      .ring-track { stroke: var(--muted-foreground); stroke-width: 1.5; }
+      .ring-fill { stroke: var(--foreground); stroke-width: 3; stroke-dasharray: 0 100; }
+      /* A model whose context size is unknown: a dotted track, told from 0%. */
+      .ring[data-unknown] .ring-track { stroke-dasharray: 2.2 2.2; }
+      .ring[data-unknown] .ring-fill { display: none; }
+      /* Coral Tooltip: the foreground's fill, 12px, 8 radius; above the ring. */
+      .tooltip {
+        position: absolute; right: 0; bottom: 40px;
+        box-sizing: border-box; width: max-content; max-width: 256px;
+        padding: 6px 8px; border-radius: 8px;
+        background: var(--tooltip-bg); color: var(--tooltip-fg);
+        font: 400 12px/20px var(--font-sans); font-variant-numeric: tabular-nums;
+        word-break: keep-all; overflow-wrap: break-word;
+      }
+      /* The popover: the menus' surface (rounded lg, border, shadow md), above
+         the ring, right edges aligned. It opens on press and stays while the
+         pointer moves onto it (WCAG 2.2 1.4.13). */
+      .popover {
+        position: absolute; right: 0; bottom: 40px;
+        box-sizing: border-box; width: 320px; padding: 16px;
+        border: 1px solid var(--border); border-radius: 8px;
+        background: var(--surface); color: var(--surface-foreground);
+        box-shadow: var(--shadow-md); text-align: left;
+      }
+      .popover:focus { outline: none; }
+      /* Shown once the host has grown the canvas to fit them (the SDK's README). */
+      .tooltip, .popover { visibility: hidden; }
+      :root[data-popover-open="true"] .tooltip, :root[data-popover-open="true"] .popover { visibility: visible; }
+      .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 14px; }
+      .head strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .meter { position: relative; height: 4px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: var(--progress-track); }
+      .meter-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; background: var(--progress-fill); }
+      .note { margin: 8px 0 0; font-size: 12px; line-height: 20px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: break-word; }
+      .note + .note { margin-top: 2px; }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <div class="anchor">
+        <button class="trigger" id="trigger" type="button" aria-label="Context" aria-haspopup="dialog" aria-expanded="false" aria-controls="popover">
+          <svg class="ring" id="ring" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+            <circle class="ring-track" cx="9" cy="9" r="7" />
+            <circle class="ring-fill" id="fill" cx="9" cy="9" r="7" pathLength="100" />
+          </svg>
+        </button>
+        <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+        <div class="popover" id="popover" role="dialog" tabindex="-1" aria-labelledby="title" hidden>
+          <div class="head"><span id="title">Context in this chat</span><strong id="percent"></strong></div>
+          <div class="meter" id="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="meter-fill" id="meter-fill"></div></div>
+          <p class="note" id="tokens"></p>
+          <p class="note" id="note"></p>
+        </div>
+      </div>
+    </div>
+    <script>
+(function(){function e(e){let t=null,n=null,r=0,i=``;function a(){let a=null;if(n instanceof HTMLElement){let e=n.getBoundingClientRect(),i=t?.top??0,o=t?.left??0,s=t?.width??window.innerWidth,c=t?.height??window.innerHeight;a={top:Math.max(0,Math.ceil(i-e.top+r)),right:Math.max(0,Math.ceil(e.right+r-o-s)),bottom:Math.max(0,Math.ceil(e.bottom+r-i-c)),left:Math.max(0,Math.ceil(o-e.left+r))}}else n&&(a={top:0,right:0,bottom:0,left:0,...n});let o=JSON.stringify(a);o!==i&&(i=o,e(a))}let o=null;return{set(e,t=0){o?.disconnect(),o=null,n=e,r=t,n instanceof HTMLElement&&typeof ResizeObserver<`u`&&(o=new ResizeObserver(a),o.observe(n)),n||delete document.documentElement.dataset.popoverOpen,a()},update(e){t=e;let r=document.documentElement;r.style.setProperty(`--sakanacode-surface-width`,`${e.width}px`),r.style.setProperty(`--sakanacode-surface-height`,`${e.height}px`),r.style.setProperty(`--sakanacode-surface-top`,`${e.top}px`),r.style.setProperty(`--sakanacode-surface-left`,`${e.left}px`),r.dataset.popoverOpen=String(e.popoverOpen&&n!==null),n&&a()},destroy(){o?.disconnect()}}}function t(e,t={},n){return e.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g,(e,r)=>Object.prototype.hasOwnProperty.call(t,r)?String(t[r]):n??e)}function n(e,n,r=`en`){let i=new Map(Object.entries(e).map(([e,t])=>[e.toLowerCase(),t])),a=n.toLowerCase(),o=[a,a.split(`-`)[0],r.toLowerCase()];return(e,n={},r)=>{for(let a of o){let o=i.get(a);if(o&&Object.prototype.hasOwnProperty.call(o,e)){let i=o[e];if(typeof i==`string`)return t(i,n,r)}}return e}}function r(){return new Promise(t=>{let n=1,r=new Map,i=[],a=[],o=[],s=[],c=[],l=[],u=null;function d(f){if(f.source!==window.parent)return;let p=f.data,m=f.ports[0];if(!p||p.jsonrpc!==`2.0`||p.method!==`ui/init`||!m)return;window.removeEventListener(`message`,d);function h(e){m.postMessage({jsonrpc:`2.0`,...e})}let g=e(e=>{h({method:`ui/popover`,params:{outsets:e}})});function _(e,t){return new Promise((i,a)=>{let o=n++;r.set(o,{resolve:i,reject:a}),h({id:o,method:e,params:t})})}let v=null;async function y(e){let t=[];v=t;try{return[...await _(`events/replay`,{sessionId:e}),...t]}finally{v===t&&(v=null)}}async function b(e,t){let n=await _(`workspace/read-file`,{path:e,sessionId:t});return{name:n.name,mimeType:n.mimeType,size:n.size,bytes:Uint8Array.from(atob(n.base64),e=>e.charCodeAt(0))}}m.onmessage=e=>{let t=e.data;if(t&&t.jsonrpc===`2.0`){if(t.id!==void 0&&t.method===void 0){let e=r.get(t.id);if(r.delete(t.id),!e)return;t.error?e.reject(Error(t.error.message)):e.resolve(t.result)}else if(t.method===`ui/viewport`)g.update(t.params);else if(t.method===`ui/menu-select`){let{requestId:e,itemId:n}=t.params,r=u;r&&r.requestId===e&&typeof n==`string`&&(u=null,r.onSelect(n))}else if(t.method===`ui/payload`){let e=t.params?.payload??null;for(let t of i)t(e)}else if(t.method===`ui/event`){let e=t.params;if(v)v.push(e);else for(let t of a)t(e)}else if(t.method===`ui/theme`)for(let e of o)e(t.params);else if(t.method===`ui/locale`){let e=t.params?.locale;if(typeof e==`string`)for(let t of s)t(e)}else if(t.method===`ui/config`){let e=t.params?.value;if(e&&typeof e==`object`&&!Array.isArray(e))for(let t of c)t(e)}else if(t.method===`ui/teardown`){g.destroy(),u=null;for(let e of l)e()}}};let x=p.params,S={...x,locale:x.locale??`en`};h({method:`ui/ready`}),t({init:S,resize(e){h({method:`ui/resize`,params:{height:e}})},setPopover:g.set,dismiss(){h({method:`ui/dismiss`})},storage:{get:e=>_(`storage/get`,{key:e}),set:(e,t)=>_(`storage/set`,{key:e,value:t}),delete:e=>_(`storage/delete`,{key:e})},configuration:{get:()=>_(`config/get`),set:e=>_(`config/set`,{value:e}),reset:()=>_(`config/reset`)},readMessage:()=>_(`message/read`),readToolResult:()=>_(`tool-result/read`),setToolHeadline:e=>_(`tool-result/set-headline`,{headline:e}),readSession:e=>_(`session/read`,{sessionId:e}),readQuota:()=>_(`quota/read`),readWorkspaceFile:b,exportWorkspaceFile:(e,t)=>_(`workspace/export-file`,{path:e,sessionId:t}),listWorkspaceDir:(e,t)=>_(`workspace/list-dir`,{path:e,sessionId:t}),copyWorkspacePath:(e,t,n)=>_(`workspace/copy-path`,{path:e,relative:t,sessionId:n}),openWorkspaceDir:(e,t)=>_(`workspace/open-dir`,{path:e,sessionId:t}),openWorkspaceFile:(e,t)=>_(`workspace/open-file`,{path:e,sessionId:t}),showNativeMenu(e,t,i){let a=n++;return u={requestId:a,onSelect:t},new Promise((t,n)=>{r.set(a,{resolve:()=>t(),reject:e=>{u?.requestId===a&&(u=null),n(e)}}),h({id:a,method:`menu/popup`,params:{items:e,at:i}})})},readWorkspaceSvg:async(e,t)=>{let n=await b(e,t);if(n.mimeType!==`image/svg+xml`)throw Error(`expected image/svg+xml, received ${n.mimeType}`);return new TextDecoder(`utf-8`,{fatal:!0}).decode(n.bytes)},setComposerText:(e,t)=>_(`composer/set-text`,{text:e,sessionId:t}),replayEvents:y,onPayload(e){i.push(e)},onEvent(e){a.push(e)},onTheme(e){o.push(e)},onLocale(e){s.push(e)},onConfig(e){c.push(e)},onTeardown(e){l.push(e)}})}window.addEventListener(`message`,d)})}function i(e,t,n=`en`){if(!Number.isSafeInteger(e)||e<0||!Number.isSafeInteger(t)||t<=0)return null;let r=e/t*100,i=new Intl.NumberFormat(n);return{percent:Math.min(100,r),wholePercent:Math.floor(r),used:i.format(e),max:i.format(t)}}function a(e,t){return!Number.isFinite(e)||e<=0||!Number.isFinite(t)||t<=0?null:Math.round(e/t*100)}var o={en:{name:`Context`,title:`Context in this chat`,tip:`Context: {percent}% ({used} of {max} tokens)`,tipUnknown:`Context usage can't be shown`,tokens:`{used} of {max} tokens`,note:`Compacts automatically at {percent}%.`,unknown:`Usage can't be shown because this model's context size is unknown.`},ja:{name:`コンテキスト`,title:`このチャットのコンテキスト`,tip:`コンテキスト: {percent}% ({used} / {max} トークン)`,tipUnknown:`コンテキストの使用量を表示できません`,tokens:`{used} / {max} トークン`,note:`{percent}% に達すると、自動で圧縮します。`,unknown:`このモデルのコンテキストの大きさが分からないため、使用量を表示できません。`}},s=500;async function c(){let e=await r(),t=e.init.locale,c=n(o,t,`en`),l=document.querySelector(`.anchor`),u=document.getElementById(`trigger`),d=document.getElementById(`ring`),f=document.getElementById(`fill`),p=document.getElementById(`tooltip`),m=document.getElementById(`popover`),h=document.getElementById(`title`),g=document.getElementById(`percent`),_=document.getElementById(`meter`),v=document.getElementById(`meter-fill`),y=document.getElementById(`tokens`),b=document.getElementById(`note`),x=new Map,S=null,C=!1,w=!1,T,E=!1;function D(){let e=S?x.get(S):void 0;return e?{entry:e,display:i(e.tokens,e.window,t)}:null}function O(){e.setPopover(C?m:w?p:null,C?28:4)}function k(){window.clearTimeout(T),C||E||(w=!0,p.hidden=!1,u.setAttribute(`aria-describedby`,`tooltip`),O())}function A(){window.clearTimeout(T),w&&(w=!1,p.hidden=!0,u.removeAttribute(`aria-describedby`),O())}function j(e,{returnFocus:t=!1}={}){e!==C&&(C=e,A(),m.hidden=!e,u.setAttribute(`aria-expanded`,String(e)),O(),!e&&t&&u.focus())}new MutationObserver(()=>{C&&document.documentElement.dataset.popoverOpen===`true`&&!m.contains(document.activeElement)&&m.focus()}).observe(document.documentElement,{attributes:!0,attributeFilter:[`data-popover-open`]});function M(){let t=D(),n=t?.display??null;if(n&&t){d.removeAttribute(`data-unknown`),f.style.strokeDasharray=`${n.percent} 100`,p.textContent=c(`tip`,{percent:n.wholePercent,used:n.used,max:n.max}),g.textContent=`${n.wholePercent}%`,_.hidden=!1,_.setAttribute(`aria-valuenow`,String(Math.floor(n.percent))),_.setAttribute(`aria-label`,c(`title`)),v.style.width=`${n.percent}%`,y.textContent=c(`tokens`,{used:n.used,max:n.max}),y.hidden=!1;let e=a(t.entry.compactLimit,t.entry.window);b.hidden=e===null,e!==null&&(b.textContent=c(`note`,{percent:e}))}else d.setAttribute(`data-unknown`,``),f.style.strokeDasharray=`0 100`,p.textContent=c(`tipUnknown`),g.textContent=``,_.hidden=!0,y.hidden=!0,b.hidden=!1,b.textContent=c(`unknown`);h.textContent=c(`title`),u.setAttribute(`aria-label`,c(`name`)),(C||w)&&O(),e.resize(Math.round(u.getBoundingClientRect().height)||32)}function N({sessionId:e,event:t}){t.type===`token_usage`&&(x.set(e,{tokens:Number(t.context_tokens),window:Number(t.context_window),compactLimit:Number(t.compact_limit)}),e===S&&M())}function P(t){let n=t?.sessionId;S=typeof n==`string`?n:null,M(),S&&e.replayEvents(S).then(e=>e.forEach(N))}document.documentElement.dataset.theme=e.init.theme.mode,document.documentElement.lang=t,e.onTheme(e=>{document.documentElement.dataset.theme=e.mode}),e.onLocale(e=>{t=e,c=n(o,t,`en`),document.documentElement.lang=t,M()}),u.addEventListener(`pointerenter`,()=>{window.clearTimeout(T),T=window.setTimeout(k,s)}),l.addEventListener(`pointerleave`,()=>{window.clearTimeout(T),C||A()}),u.addEventListener(`focus`,()=>{u.matches(`:focus-visible`)&&k()}),u.addEventListener(`blur`,()=>{E=!1,A()}),u.addEventListener(`click`,()=>j(!C)),u.addEventListener(`keydown`,e=>{e.key===`Escape`&&(C?j(!1):w&&(E=!0,A()))}),m.addEventListener(`keydown`,e=>{e.key===`Escape`||e.key===`Tab`&&e.shiftKey?(e.preventDefault(),j(!1,{returnFocus:!0})):e.key===`Tab`&&j(!1)}),window.addEventListener(`blur`,()=>{j(!1),A()}),document.addEventListener(`pointerdown`,e=>{C&&e.target instanceof Node&&!l.contains(e.target)&&j(!1)}),e.onEvent(N),e.onPayload(P),P(e.init.payload)}c()})();
+</script>
+  </body>
+</html>

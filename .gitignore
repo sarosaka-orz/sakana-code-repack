@@ -1,0 +1,19 @@
+# Build output
+src-tauri/target/
+target/
+dist/
+
+# Tauri generated schemas
+src-tauri/gen/
+
+# Local packages
+*.deb
+*.rpm
+*.pkg.tar.*
+*.AppImage
+*.tar.gz
+
+# Editor / OS noise
+.DS_Store
+*.swp
+*~

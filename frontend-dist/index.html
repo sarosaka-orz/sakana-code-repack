@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" class="theme-bd">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // Keeps the window from flashing the other theme at launch. Coral's
+      // colours switch on the `dark` class, which React would add only after
+      // the first paint; the window opens in the saved theme, so the colour
+      // scheme already says which one.
+      {
+        const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.documentElement.classList.toggle("dark", dark);
+      }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sakana Code</title>
+    <script type="module" crossorigin src="/assets/index-G4eZyHCn.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-ataQm2I1.css">
+  </head>
+
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

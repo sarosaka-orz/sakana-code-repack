@@ -1,0 +1,48 @@
+name = "@std/tool-results"
+version = "0.1.0"
+kind = "ui.plugin"
+api_version = "1.0.0"
+description = "Localized tool headlines, shell commands, and side-by-side file changes."
+
+[[contributes.surfaces]]
+slot = "chat.tool-result"
+entry = "ui/result.html"
+match = { tool = ["bash", "powershell"] }
+
+[[contributes.surfaces]]
+slot = "chat.tool-result"
+entry = "ui/result.html"
+match = { tool = ["read_file", "write_file", "read_image", "read_skill"] }
+
+[[contributes.surfaces]]
+slot = "chat.tool-result"
+entry = "ui/result.html"
+match = { tool = ["spawn_sub_agent", "wait_sub_tasks", "run_sub_agent"] }
+
+[[contributes.surfaces]]
+slot = "chat.tool-result"
+entry = "ui/result.html"
+match = { tool = ["continue"] }
+
+[[contributes.surfaces]]
+slot = "chat.tool-result"
+entry = "ui/result.html"
+match = { tool = ["apply_patch"] }
+
+[[contributes.surfaces]]
+slot = "chat.tool-result"
+entry = "ui/result.html"
+match = { tool = ["edit_file"] }
+
+[[contributes.surfaces]]
+slot = "chat.tool-result"
+entry = "ui/result.html"
+match = { tool = ["computer_connect", "computer_status", "computer"] }
+
+[[contributes.surfaces]]
+slot = "chat.tool-result"
+entry = "ui/result.html"
+match = { tool = ["gws_connect", "gws_status", "gws_disconnect", "gws_drive_search", "gws_file_read", "gws_docs_append", "gws_sheets_read", "gws_sheets_write", "gws_slides_read", "gws_slides_create", "gws_slides_add_slide", "gws_slides_set_text", "gws_gmail_search", "gws_gmail_read", "gws_gmail_attachment_download", "gws_gmail_send", "gws_calendar_events", "gws_calendar_create_event", "gws_tasks_list", "gws_tasks_add", "gws_chat_spaces", "gws_chat_messages", "gws_chat_find_dm", "gws_chat_attachment_download", "gws_chat_send", "gws_drive_upload", "gws_docs_read", "gws_docs_images_download"] }
+
+[permissions]
+host_api = ["tool-result.read"]

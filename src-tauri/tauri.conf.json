@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sakana Code",
+  "version": "0.2.1",
+  "identifier": "ai.sakana.sakanacode",
+  "build": {
+    "frontendDist": "../frontend-dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Sakana Code",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 760,
+        "minHeight": 520,
+        "resizable": true,
+        "center": true,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "rpm"],
+    "publisher": "Sakana Code Linux Repack",
+    "homepage": "https://github.com/sarosaka-orz/sakana-code-repack",
+    "copyright": "Copyright 2026 Sakana Code Linux contributors",
+    "license": "Apache-2.0",
+    "licenseFile": "../LICENSE",
+    "category": "DeveloperTool",
+    "shortDescription": "Unofficial Linux desktop client for Sakana Code",
+    "longDescription": "Tauri-based Linux desktop client with an in-process Rust coding agent core, session transcripts, tool modules, UI plugins, and Linux kernel sandboxing.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0",
+          "libsoup-3.0-0",
+          "libssl3",
+          "bubblewrap"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gtk3",
+          "libsoup3",
+          "openssl-libs",
+          "bubblewrap"
+        ]
+      }
+    }
+  }
+}

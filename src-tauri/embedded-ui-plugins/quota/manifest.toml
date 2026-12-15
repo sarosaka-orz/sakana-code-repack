@@ -1,0 +1,24 @@
+name = "@std/quota"
+version = "0.1.0"
+description = "Show the account's credit balance and usage limits in the title bar"
+kind = "ui.plugin"
+api_version = "1.0.0"
+
+[[contributes.surfaces]]
+slot = "app.titlebar.actions"
+entry = "ui/quota.html"
+title = "Usage"
+width = 200
+popover = true
+
+[permissions]
+host_api = [
+  "quota.read",
+  "events.subscribe:turn_complete",
+  "events.subscribe:turn_aborted",
+  "events.subscribe:error",
+]
+open_url_patterns = ['https://console\.sakana\.ai/billing.*']
+
+[limits]
+boot_timeout_ms = 2000

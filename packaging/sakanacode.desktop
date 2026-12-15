@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Sakana Code
+GenericName=Coding Agent
+Comment=Unofficial Linux desktop client for Sakana Code
+Exec=sakanacode %F
+Icon=sakanacode
+Terminal=false
+Categories=Development;IDE;
+StartupNotify=true
+StartupWMClass=sakanacode
+Keywords=AI;Agent;Code;Editor;Chat;

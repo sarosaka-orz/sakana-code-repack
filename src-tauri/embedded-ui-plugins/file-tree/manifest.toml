@@ -1,0 +1,57 @@
+name = "@std/file-tree"
+version = "0.1.0"
+description = "Browse the current chat's files in the right panel and open them in tabs"
+kind = "ui.plugin"
+api_version = "1.0.0"
+llm_instruction = """
+The user has a file tree open beside the chat and can open files in tabs there. \
+When you reference a file, give its path relative to the workspace root so they \
+can find it in that panel."""
+
+[[contributes.surfaces]]
+slot = "app.panel.right"
+entry = "ui/tree.html"
+title = "Files"
+
+[permissions]
+# `session.read` identifies the scope: project chats share their file tree,
+# while general chats each have their own workspace.
+host_api = [
+  "session.read",
+  "storage",
+  "workspace.dir.list",
+  # `dir.open` backs the folder context menu's "Open in Finder"; `path.copy`
+  # copies an absolute path without handing this frame the project root.
+  "workspace.dir.open",
+  # `file.open` hands one confined workspace path to the OS default app. It is
+  # separate from the read policy: no file bytes enter this frame.
+  "workspace.file.open",
+  "workspace.path.copy",
+  "menu.popup",
+]
+
+# Listing directories needs no policy — names are not contents. Opening a file
+# does. A browser cannot know in advance which names a project's files use
+# (`go.mod`, `Dockerfile`, `.npmrc`), so any extension is accepted and the type
+# the host sniffs from the bytes decides. Text is shown with line numbers,
+# images/audio/video become local Blob URLs, and HTML is rendered in a
+# script-less sandbox. Unsupported binaries are refused by this policy.
+[[permissions.workspace_files]]
+operations = ["read"]
+extensions = ["*"]
+mime_types = [
+  "text/*",
+  "application/json",
+  "application/xml",
+  "application/xhtml+xml",
+  "application/javascript",
+  "application/x-empty",
+  "image/*",
+  "audio/*",
+  "video/*",
+]
+# Media bytes cross the bridge in one read, so this is also the memory ceiling.
+max_bytes = 8388608
+
+[limits]
+boot_timeout_ms = 3000

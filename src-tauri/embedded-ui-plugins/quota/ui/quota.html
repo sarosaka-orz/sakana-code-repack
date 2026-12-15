@@ -1,0 +1,183 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      /* The account's quota beside the title bar's right-panel toggle. The face
+         is a compact version of the app's previous credit balance: an icon and
+         the balance or most-used limit. A plugin cannot use Coral's components
+         or tokens, so these are their values (ghost Button, Tooltip, Progress,
+         and the menus' surface for the popover). */
+      :root {
+        color-scheme: dark;
+        --foreground: #f9fafb; --muted-foreground: #9ca3af;
+        --surface: #111827; --surface-foreground: #f9fafb; --border: #1f2937;
+        --hover: #1f2937; --focus-ring: #374151;
+        --progress-track: #1f2937; --progress-fill: #f9fafb;
+        --warn: #fbbf24; --danger: #f87171;
+        --tooltip-bg: #f9fafb; --tooltip-fg: #111827;
+        --shadow-md: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a;
+        --font-sans: "Noto Sans JP", system-ui, sans-serif;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --foreground: #030712; --muted-foreground: #6b7280;
+        --surface: #ffffff; --surface-foreground: #030712; --border: #e5e7eb;
+        --hover: #e5e7eb; --focus-ring: #d1d5db;
+        --progress-track: #f3f4f6; --progress-fill: #030712;
+        --warn: #b45309; --danger: #b91c1c;
+        --tooltip-bg: #030712; --tooltip-fg: #ffffff;
+      }
+      html, body { height: 100%; }
+      body { margin: 0; background: transparent; overflow: hidden; font-family: var(--font-sans); }
+      [hidden] { display: none !important; }
+      /* Keep the face in its original title-bar cell inside the larger canvas. */
+      .row {
+        position: absolute;
+        top: var(--sakanacode-surface-top, 0px); left: var(--sakanacode-surface-left, 0px);
+        width: var(--sakanacode-surface-width, 100%); height: var(--sakanacode-surface-height, 100%);
+        display: flex; align-items: center;
+      }
+      .anchor {
+        position: relative; display: flex; align-items: center; justify-content: flex-end;
+        width: 100%; height: 24px;
+      }
+      .trigger {
+        display: flex; align-items: center; gap: 6px; box-sizing: border-box;
+        width: max-content; max-width: 100%; height: 24px;
+        padding: 0 6px; border: 0; border-radius: 6px;
+        background: transparent; color: var(--foreground); cursor: default;
+        font: 500 14px/20px var(--font-sans); outline: none;
+        transition: background-color 120ms ease;
+      }
+      .trigger:hover, .trigger[aria-expanded="true"] { background: var(--hover); }
+      .trigger:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring); }
+      .trigger[data-tone="warn"] .icon { color: var(--warn); }
+      .trigger[data-tone="danger"] .icon { color: var(--danger); }
+      .icon { display: block; width: 16px; height: 16px; flex: none; }
+      .label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+      /* Coral Tooltip: the foreground's fill, 12px, 8 radius; below the face. */
+      .tooltip {
+        position: absolute; right: 0; top: 32px;
+        box-sizing: border-box; width: max-content; max-width: 256px;
+        padding: 6px 8px; border-radius: 8px;
+        background: var(--tooltip-bg); color: var(--tooltip-fg);
+        font: 400 12px/20px var(--font-sans); font-variant-numeric: tabular-nums;
+        word-break: keep-all; overflow-wrap: break-word;
+      }
+      /* The menu surface, below the face, right edges aligned. It opens on press
+         and stays while the pointer moves onto it (WCAG 2.2 1.4.13). */
+      .popover {
+        position: absolute; right: 0; top: 36px;
+        box-sizing: border-box; width: 320px; max-height: 420px; padding: 16px;
+        overflow-y: auto; overscroll-behavior: contain;
+        border: 1px solid var(--border); border-radius: 8px;
+        background: var(--surface); color: var(--surface-foreground);
+        box-shadow: var(--shadow-md); text-align: left; user-select: text;
+      }
+      .popover:focus { outline: none; }
+      .tooltip, .popover { visibility: hidden; }
+      :root[data-popover-open="true"] .tooltip, :root[data-popover-open="true"] .popover { visibility: visible; }
+      .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; }
+      .block-head strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .block-label { display: inline-flex; align-items: center; gap: 6px; color: var(--surface-foreground); }
+      .block-title { color: var(--muted-foreground); font-size: 12px; line-height: 20px; }
+      .limit { margin-top: 12px; }
+      .block-title + .limit { margin-top: 8px; }
+      .limit-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; }
+      .limit-name { font-weight: 500; }
+      .limit-value { font-variant-numeric: tabular-nums; }
+      .limit[data-tone="warn"] .limit-name, .limit[data-tone="warn"] .limit-value { color: var(--warn); }
+      .limit[data-tone="danger"] .limit-name, .limit[data-tone="danger"] .limit-value { color: var(--danger); }
+      .meter { position: relative; height: 4px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: var(--progress-track); }
+      .meter-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; background: var(--progress-fill); }
+      .limit[data-tone="warn"] .meter-fill { background: var(--warn); }
+      .limit[data-tone="danger"] .meter-fill { background: var(--danger); }
+      .note { margin: 8px 0 0; font-size: 12px; line-height: 20px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: break-word; }
+      .limit .note { margin-top: 6px; }
+      .note[data-status] { color: var(--warn); }
+      .action {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        box-sizing: border-box; width: 100%; min-height: 36px; margin-top: 12px; padding: 7px 12px;
+        border: 1px solid var(--border); border-radius: 6px;
+        background: transparent; color: var(--foreground); text-decoration: none;
+        font: 500 14px/20px var(--font-sans); cursor: pointer;
+      }
+      .action:hover { background: var(--hover); }
+      .action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+      .action-icon { display: block; width: 16px; height: 16px; flex: none; }
+      .separator { margin: 16px 0; border-top: 1px solid var(--border); }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <div class="anchor">
+        <button class="trigger" id="trigger" type="button" aria-label="Usage" aria-haspopup="dialog" aria-expanded="false" aria-controls="popover">
+          <svg class="icon" data-icon="coins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="8" cy="8" r="6" />
+            <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+            <path d="M7 6h1v4" />
+            <path d="m16.71 13.88.7.71-2.82 2.82" />
+          </svg>
+          <svg class="icon" data-icon="gauge" style="display: none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="m12 14 4-4" />
+            <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+          </svg>
+          <svg class="icon" data-icon="alert" style="display: none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          <span class="label" id="label"></span>
+        </button>
+        <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+        <div class="popover" id="popover" role="dialog" tabindex="-1" hidden>
+          <section class="block" id="limit-block" hidden>
+            <div class="block-title" id="limit-title">Usage limit</div>
+            <div class="limit" id="limit-window" data-tone="normal">
+              <div class="limit-row">
+                <span class="limit-name" id="limit-window-name"></span>
+                <span class="limit-value" id="limit-window-val"></span>
+              </div>
+              <div class="meter" id="limit-window-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+                <div class="meter-fill" id="limit-window-fill"></div>
+              </div>
+              <p class="note" id="limit-window-reset" hidden></p>
+            </div>
+            <div class="limit" id="limit-weekly" data-tone="normal">
+              <div class="limit-row">
+                <span class="limit-name" id="limit-weekly-name"></span>
+                <span class="limit-value" id="limit-weekly-val"></span>
+              </div>
+              <div class="meter" id="limit-weekly-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+                <div class="meter-fill" id="limit-weekly-fill"></div>
+              </div>
+              <p class="note" id="limit-weekly-reset" hidden></p>
+            </div>
+          </section>
+          <div class="separator" id="separator" hidden></div>
+          <section class="block" id="balance-block" hidden>
+            <div class="block-head">
+              <span class="block-label" id="balance-title">Credit balance</span>
+              <strong id="balance-value"></strong>
+            </div>
+            <p class="note" id="balance-status" data-status hidden></p>
+            <p class="note" id="balance-note"></p>
+            <a class="action" id="add-credit" href="https://console.sakana.ai/billing?tab=payAsYouGo" hidden>
+              <span id="credit-add-label">Add credit</span>
+              <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M14 3h7v7" />
+                <path d="M10 14 21 3" />
+                <path d="M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h6" />
+              </svg>
+            </a>
+            <p class="note" id="credit-open-error" data-status hidden></p>
+          </section>
+        </div>
+      </div>
+    </div>
+    <script>
+(function(){function e(e){let t=null,n=null,r=0,i=``;function a(){let a=null;if(n instanceof HTMLElement){let e=n.getBoundingClientRect(),i=t?.top??0,o=t?.left??0,s=t?.width??window.innerWidth,c=t?.height??window.innerHeight;a={top:Math.max(0,Math.ceil(i-e.top+r)),right:Math.max(0,Math.ceil(e.right+r-o-s)),bottom:Math.max(0,Math.ceil(e.bottom+r-i-c)),left:Math.max(0,Math.ceil(o-e.left+r))}}else n&&(a={top:0,right:0,bottom:0,left:0,...n});let o=JSON.stringify(a);o!==i&&(i=o,e(a))}let o=null;return{set(e,t=0){o?.disconnect(),o=null,n=e,r=t,n instanceof HTMLElement&&typeof ResizeObserver<`u`&&(o=new ResizeObserver(a),o.observe(n)),n||delete document.documentElement.dataset.popoverOpen,a()},update(e){t=e;let r=document.documentElement;r.style.setProperty(`--sakanacode-surface-width`,`${e.width}px`),r.style.setProperty(`--sakanacode-surface-height`,`${e.height}px`),r.style.setProperty(`--sakanacode-surface-top`,`${e.top}px`),r.style.setProperty(`--sakanacode-surface-left`,`${e.left}px`),r.dataset.popoverOpen=String(e.popoverOpen&&n!==null),n&&a()},destroy(){o?.disconnect()}}}function t(e,t={},n){return e.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g,(e,r)=>Object.prototype.hasOwnProperty.call(t,r)?String(t[r]):n??e)}function n(e,n,r=`en`){let i=new Map(Object.entries(e).map(([e,t])=>[e.toLowerCase(),t])),a=n.toLowerCase(),o=[a,a.split(`-`)[0],r.toLowerCase()];return(e,n={},r)=>{for(let a of o){let o=i.get(a);if(o&&Object.prototype.hasOwnProperty.call(o,e)){let i=o[e];if(typeof i==`string`)return t(i,n,r)}}return e}}function r(){return new Promise(t=>{let n=1,r=new Map,i=[],a=[],o=[],s=[],c=[],l=[],u=null;function d(f){if(f.source!==window.parent)return;let p=f.data,m=f.ports[0];if(!p||p.jsonrpc!==`2.0`||p.method!==`ui/init`||!m)return;window.removeEventListener(`message`,d);function h(e){m.postMessage({jsonrpc:`2.0`,...e})}let g=e(e=>{h({method:`ui/popover`,params:{outsets:e}})});function _(e,t){return new Promise((i,a)=>{let o=n++;r.set(o,{resolve:i,reject:a}),h({id:o,method:e,params:t})})}let v=null;async function y(e){let t=[];v=t;try{return[...await _(`events/replay`,{sessionId:e}),...t]}finally{v===t&&(v=null)}}async function b(e,t){let n=await _(`workspace/read-file`,{path:e,sessionId:t});return{name:n.name,mimeType:n.mimeType,size:n.size,bytes:Uint8Array.from(atob(n.base64),e=>e.charCodeAt(0))}}m.onmessage=e=>{let t=e.data;if(!(!t||t.jsonrpc!==`2.0`)){if(t.id!==void 0&&t.method===void 0){let e=r.get(t.id);if(r.delete(t.id),!e)return;t.error?e.reject(Error(t.error.message)):e.resolve(t.result)}else if(t.method===`ui/viewport`)g.update(t.params);else if(t.method===`ui/menu-select`){let{requestId:e,itemId:n}=t.params,r=u;r&&r.requestId===e&&typeof n==`string`&&(u=null,r.onSelect(n))}else if(t.method===`ui/payload`){let e=t.params?.payload??null;for(let t of i)t(e)}else if(t.method===`ui/event`){let e=t.params;if(v)v.push(e);else for(let t of a)t(e)}else if(t.method===`ui/theme`)for(let e of o)e(t.params);else if(t.method===`ui/locale`){let e=t.params?.locale;if(typeof e==`string`)for(let t of s)t(e)}else if(t.method===`ui/config`){let e=t.params?.value;if(e&&typeof e==`object`&&!Array.isArray(e))for(let t of c)t(e)}else if(t.method===`ui/teardown`){g.destroy(),u=null;for(let e of l)e()}}};let x=p.params,S={...x,locale:x.locale??`en`};h({method:`ui/ready`}),t({init:S,resize(e){h({method:`ui/resize`,params:{height:e}})},setPopover:g.set,dismiss(){h({method:`ui/dismiss`})},storage:{get:e=>_(`storage/get`,{key:e}),set:(e,t)=>_(`storage/set`,{key:e,value:t}),delete:e=>_(`storage/delete`,{key:e})},configuration:{get:()=>_(`config/get`),set:e=>_(`config/set`,{value:e}),reset:()=>_(`config/reset`)},readMessage:()=>_(`message/read`),readToolResult:()=>_(`tool-result/read`),setToolHeadline:e=>_(`tool-result/set-headline`,{headline:e}),readSession:e=>_(`session/read`,{sessionId:e}),readQuota:()=>_(`quota/read`),openUrl:e=>_(`url/open`,{url:e}),readWorkspaceFile:b,exportWorkspaceFile:(e,t)=>_(`workspace/export-file`,{path:e,sessionId:t}),listWorkspaceDir:(e,t)=>_(`workspace/list-dir`,{path:e,sessionId:t}),copyWorkspacePath:(e,t,n)=>_(`workspace/copy-path`,{path:e,relative:t,sessionId:n}),openWorkspaceDir:(e,t)=>_(`workspace/open-dir`,{path:e,sessionId:t}),openWorkspaceFile:(e,t)=>_(`workspace/open-file`,{path:e,sessionId:t}),showNativeMenu(e,t,i){let a=n++;return u={requestId:a,onSelect:t},new Promise((t,n)=>{r.set(a,{resolve:()=>t(),reject:e=>{u?.requestId===a&&(u=null),n(e)}}),h({id:a,method:`menu/popup`,params:{items:e,at:i}})})},readWorkspaceSvg:async(e,t)=>{let n=await b(e,t);if(n.mimeType!==`image/svg+xml`)throw Error(`expected image/svg+xml, received ${n.mimeType}`);return new TextDecoder(`utf-8`,{fatal:!0}).decode(n.bytes)},setComposerText:(e,t)=>_(`composer/set-text`,{text:e,sessionId:t}),replayEvents:y,onPayload(e){i.push(e)},onEvent(e){a.push(e)},onTheme(e){o.push(e)},onLocale(e){s.push(e)},onConfig(e){c.push(e)},onTeardown(e){l.push(e)}})}window.addEventListener(`message`,d)})}function i(e){return e>=95?`danger`:e>=80?`warn`:`normal`}function a(e,t){if(!t||!Number.isFinite(t.usage_percent))return null;let n=t.reset_at?Date.parse(t.reset_at):NaN,r=Math.min(100,Math.max(0,t.usage_percent));return{key:e,raw:t.usage_percent,percent:Math.floor(r),remainingPercent:Math.floor(100-r),tone:i(t.usage_percent),resetAt:Number.isNaN(n)?null:n}}function o(e,t){if(e===null)return t===`failed`?{kind:`none`}:{kind:`loading`};let n=e.billing_mode;if(n===`postpaid_invoice`)return{kind:`invoice`};let r=[a(`window`,e.window_usage),a(`weekly`,e.weekly_usage)].filter(e=>e!==null),i=e.pay_as_you_go?e.pay_as_you_go.available_amount_micro_usd/1e6:null,o=i===null?null:i<=0?`zero`:i<1?`low`:`ok`,s=r.slice().sort((e,t)=>t.raw-e.raw)[0]??null,c=r.some(e=>e.raw>=100);return n===`payasyougo`&&i!==null?{kind:`balance`,mode:n,tone:o===`ok`?`normal`:`warn`,balanceUsd:i,balanceState:o,limits:r,top:s}:(n===`subscription`||n===`subscription_then_payasyougo`)&&s?n===`subscription_then_payasyougo`&&c&&i!==null?{kind:`balance`,mode:n,tone:o===`ok`?`normal`:`warn`,balanceUsd:i,balanceState:o,limits:r,top:s}:{kind:`limit`,mode:n,tone:s.tone,balanceUsd:i,balanceState:o,limits:r,top:s}:{kind:`none`}}function s(e){return`$${(Math.round(Math.max(0,e)*100)/100).toFixed(2)}`}function c(e,t){return new Intl.DateTimeFormat(t,{dateStyle:`medium`,timeStyle:`short`}).format(e)}var l=15e3,u=3e3,d=500,f=24,p={en:{loading:`Loading usage`,unavailable:`Usage unavailable`,balance:`Credit balance`,balanceValue:`Credit balance: {balance}`,balanceValueLow:`Credit balance: {balance} (low)`,statusLow:`Running low.`,statusZero:`Add credit to use models.`,creditAdd:`Add credit`,creditOpenError:`Could not open the billing page.`,deducted:`Model usage is deducted from this balance.`,usage:`Usage`,limit:`Usage limit`,limitWindow:`5-hour limit`,limitWeekly:`Weekly limit`,limitRemaining:`{percent}% left`,limitResetAt:`Resets on {date}`,limitNamed:`Usage limit ({name})`,limitFaceLabel:`{remaining}% left ({name})`,limitTip:`Usage limit: {remaining}% left ({name})`,paygFallback:`After you reach a usage limit, further usage is deducted from your credit balance.`},ja:{loading:`利用状況を読み込み中`,unavailable:`利用状況を取得できません`,balance:`クレジット残高`,balanceValue:`クレジット残高: {balance}`,balanceValueLow:`クレジット残高: {balance} (少なくなっています)`,statusLow:`残りが少なくなっています。`,statusZero:`モデルを利用するにはクレジットを追加してください。`,creditAdd:`クレジットを追加`,creditOpenError:`請求ページを開けませんでした。`,deducted:`モデルの利用分は、この残高から差し引かれます。`,usage:`利用状況`,limit:`利用上限`,limitWindow:`5時間枠`,limitWeekly:`週間枠`,limitRemaining:`残り {percent}%`,limitResetAt:`{date} にリセット`,limitNamed:`利用上限 ({name})`,limitFaceLabel:`残り {remaining}% ({name})`,limitTip:`利用上限: 残り {remaining}% ({name})`,paygFallback:`利用上限に達した後の利用分は、クレジット残高から差し引かれます。`}};async function m(){let e=await r(),t=e.init.locale,i=n(p,t,`en`),a=document.querySelector(`.anchor`),m=document.getElementById(`trigger`),h=document.getElementById(`label`),g=document.getElementById(`tooltip`),_=document.getElementById(`popover`),v=document.getElementById(`limit-block`),y=document.getElementById(`limit-title`),b=document.getElementById(`balance-block`),x=document.getElementById(`balance-title`),S=document.getElementById(`balance-value`),C=document.getElementById(`balance-status`),w=document.getElementById(`balance-note`),T=document.getElementById(`add-credit`),E=document.getElementById(`credit-add-label`),D=document.getElementById(`credit-open-error`),O=document.getElementById(`separator`),k={window:z(`window`),weekly:z(`weekly`)},A=new Map(Array.from(document.querySelectorAll(`svg[data-icon]`)).map(e=>[e.dataset.icon,e])),j=null,M=`loading`,N=0,P=null,F=!1,I=!1,L,R=!1;function z(e){return{container:document.getElementById(`limit-${e}`),name:document.getElementById(`limit-${e}-name`),value:document.getElementById(`limit-${e}-val`),reset:document.getElementById(`limit-${e}-reset`),meter:document.getElementById(`limit-${e}-meter`),fill:document.getElementById(`limit-${e}-fill`)}}function B(){return o(j,M)}function V(e){if(e.kind===`loading`)return{icon:`placeholder`,text:`—`,tone:`loading`,label:i(`loading`),tip:i(`loading`),popoverLabel:i(`usage`)};if(e.kind===`none`)return M===`failed`?{icon:`placeholder`,text:`—`,tone:`loading`,label:i(`unavailable`),tip:i(`unavailable`),popoverLabel:i(`usage`)}:null;if(e.kind===`invoice`)return null;if(e.kind===`balance`){let t=s(e.balanceUsd??0),n=e.balanceState===`low`;return{icon:e.balanceState===`ok`?`coins`:`alert`,text:t,tone:e.tone,label:i(n?`balanceValueLow`:`balanceValue`,{balance:t}),tip:i(n?`balanceValueLow`:`balanceValue`,{balance:t}),popoverLabel:e.mode===`subscription_then_payasyougo`?i(`usage`):i(`balance`)}}if(!e.top)return null;let t=i(e.top.key===`window`?`limitWindow`:`limitWeekly`),n=i(`limitFaceLabel`,{name:t,remaining:e.top.remainingPercent});return{icon:e.tone===`normal`?`gauge`:`alert`,text:n,tone:e.tone,label:n,tip:i(`limitTip`,{name:t,remaining:e.top.remainingPercent}),popoverLabel:e.mode===`subscription`?i(`limit`):i(`usage`)}}function H(e){for(let[t,n]of A)n.style.display=t===e?``:`none`}function U(){e.setPopover(F?_:I?g:null,F?28:4)}function W(){window.clearTimeout(L),!(F||R||m.disabled)&&(I=!0,g.hidden=!1,m.setAttribute(`aria-describedby`,`tooltip`),U())}function G(){window.clearTimeout(L),I&&(I=!1,g.hidden=!0,m.removeAttribute(`aria-describedby`),U())}function K(e,{returnFocus:t=!1}={}){e!==F&&(F=e,G(),_.hidden=!e,m.setAttribute(`aria-expanded`,String(e)),e&&(Y(),Z()),U(),!e&&t&&m.focus())}new MutationObserver(()=>{F&&document.documentElement.dataset.popoverOpen===`true`&&!_.contains(document.activeElement)&&_.focus()}).observe(document.documentElement,{attributes:!0,attributeFilter:[`data-popover-open`]});function q(e,n){let r=k[e];if(r.container.hidden=!n,!n)return;let a=i(e===`window`?`limitWindow`:`limitWeekly`);r.name.textContent=a,r.value.textContent=i(`limitRemaining`,{percent:n.remainingPercent}),r.container.dataset.tone=n.tone,r.meter.setAttribute(`aria-valuenow`,String(n.percent)),r.meter.setAttribute(`aria-label`,i(`limitNamed`,{name:a})),r.fill.style.width=`${Math.min(100,n.raw)}%`,r.reset.hidden=n.resetAt===null,n.resetAt!==null&&(r.reset.textContent=i(`limitResetAt`,{date:c(n.resetAt,t)}))}function J(e){let t=e.mode!==`subscription`&&e.balanceUsd!==null;b.hidden=!t,t&&(x.textContent=i(`balance`),S.textContent=s(e.balanceUsd??0),C.hidden=e.balanceState===`ok`,C.textContent=e.balanceState===`zero`?i(`statusZero`):i(`statusLow`),w.textContent=e.mode===`subscription_then_payasyougo`?i(`paygFallback`):i(`deducted`),T.hidden=e.mode!==`payasyougo`,E.textContent=i(`creditAdd`),D.hidden=!0)}function Y(){let e=B();if(e.kind===`loading`||e.kind===`none`||e.kind===`invoice`){_.hidden=!0;return}let t=e.mode!==`payasyougo`;v.hidden=!t,y.textContent=i(`limit`),t&&(q(`window`,e.limits.find(e=>e.key===`window`)??null),q(`weekly`,e.limits.find(e=>e.key===`weekly`)??null)),J(e),O.hidden=!(t&&!b.hidden),_.setAttribute(`aria-label`,e.mode===`payasyougo`?i(`balance`):e.mode===`subscription`?i(`limit`):i(`usage`))}function X(){let t=B(),n=V(t);if(!n){F&&K(!1),G(),e.resize(0);return}H(n.icon),m.dataset.tone=n.tone,m.disabled=n.icon===`placeholder`,m.setAttribute(`aria-busy`,String(t.kind===`loading`)),m.setAttribute(`aria-label`,n.label),h.textContent=n.text,g.textContent=n.tip,Y(),(F||I)&&U(),e.resize(f)}async function Z(t=!1){if(P)return P;if(!t&&N>0&&Date.now()-N<l)return;let n=(async()=>{j===null&&(M=`loading`);try{j=await e.readQuota(),M=`ready`,N=Date.now()}catch{j===null&&(M=`failed`)}finally{X()}})().then(()=>{P===n&&(P=null)});return P=n,n}function Q(){N>0&&Date.now()-N<u||Z(!0)}document.documentElement.dataset.theme=e.init.theme.mode,document.documentElement.lang=t,e.onTheme(e=>{document.documentElement.dataset.theme=e.mode}),e.onLocale(e=>{t=e,i=n(p,t,`en`),document.documentElement.lang=t,X()}),e.onEvent(({event:e})=>{(e.type===`turn_complete`||e.type===`turn_aborted`||e.type===`error`)&&Z(!0)}),document.addEventListener(`visibilitychange`,()=>{document.visibilityState===`visible`&&Q()}),m.addEventListener(`pointerenter`,()=>{window.clearTimeout(L),L=window.setTimeout(W,d)}),a.addEventListener(`pointerleave`,()=>{window.clearTimeout(L),F||G()}),m.addEventListener(`focus`,()=>{m.matches(`:focus-visible`)&&W()}),m.addEventListener(`blur`,()=>{R=!1,G()}),m.addEventListener(`click`,()=>K(!F)),T.addEventListener(`click`,t=>{t.preventDefault(),D.hidden=!0,e.openUrl(T.href).catch(()=>{D.textContent=i(`creditOpenError`),D.hidden=!1})}),m.addEventListener(`keydown`,e=>{e.key===`Escape`&&(F?K(!1):I&&(R=!0,G()))}),_.addEventListener(`keydown`,e=>{e.key===`Escape`||e.key===`Tab`&&e.shiftKey?(e.preventDefault(),K(!1,{returnFocus:!0})):e.key===`Tab`&&K(!1)}),window.addEventListener(`blur`,()=>{K(!1),G()}),document.addEventListener(`pointerdown`,e=>{F&&e.target instanceof Node&&!a.contains(e.target)&&K(!1)}),X(),Z(!0)}m()})();
+</script>
+  </body>
+</html>
