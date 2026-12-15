@@ -147,7 +147,7 @@ sudo dnf install ./sakana-code-0.2.1-1.x86_64.rpm
 ### 首次啟動
 
 - **使用 Sakana API key**：開啟 App 後選擇 *Sign in* 或 *Use an API key*，依瀏覽器／貼上流程完成。
-- **使用本機 OpenAI 相容閘道**（例如 [Magpie](http://127.0.0.1:3425/v1)）：在 `~/.sakana/providers.json` 指向該閘道即可；loopback 供應商不需要 API key。
+- **使用本機 OpenAI 相容閘道**（例如 [Magpie](https://github.com/yetone/magpie)）：在 `~/.sakana/providers.json` 指向該閘道即可；loopback 供應商不需要 API key。
 
 ## 模型供應商與設定
 

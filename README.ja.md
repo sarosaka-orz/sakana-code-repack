@@ -147,7 +147,7 @@ sudo dnf install ./sakana-code-0.2.1-1.x86_64.rpm
 ### 初回起動
 
 - **Sakana API キーを使う場合**：アプリを開き、*Sign in* または *Use an API key* からブラウザ／貼り付けフローを完了します。
-- **ローカルの OpenAI 互換ゲートウェイを使う場合**（例：[Magpie](http://127.0.0.1:3425/v1)）：`~/.sakana/providers.json` をゲートウェイに向けます。loopback プロバイダーには API キーは不要です。
+- **ローカルの OpenAI 互換ゲートウェイを使う場合**（例：[Magpie](https://github.com/yetone/magpie)）：`~/.sakana/providers.json` をゲートウェイに向けます。loopback プロバイダーには API キーは不要です。
 
 ## プロバイダーと設定
 

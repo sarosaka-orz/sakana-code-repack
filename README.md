@@ -171,7 +171,7 @@ sudo dnf install ./sakana-code-0.2.1-1.x86_64.rpm
 - **With a Sakana API key**: open the app, use *Sign in* or *Use an API key*, and
   follow the browser/paste flow.
 - **With a local OpenAI-compatible gateway** (for example
-  [Magpie](http://127.0.0.1:3425/v1)): point `~/.sakana/providers.json` at the
+  [Magpie](https://github.com/yetone/magpie)): point `~/.sakana/providers.json` at the
   gateway; loopback providers do not require a key.
 
 ## Providers & configuration
